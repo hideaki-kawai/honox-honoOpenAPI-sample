@@ -1,12 +1,14 @@
 # Product Overview
 
-HonoX + Hono + Cloudflare Workers で構築されたフルスタック Web アプリケーション。管理画面（フロントエンド）と OpenAPI 準拠の API（バックエンド）を単一リポジトリで提供する。
+HonoX + Hono + Cloudflare Workers で構築されたフルスタック Web アプリケーション。管理画面（フロントエンド）と OpenAPI 準拠の API（バックエンド）を単一リポジトリ・単一ワーカーで提供する。
 
 ## Core Capabilities
 
-1. **OpenAPI スキーマ生成・提供** — 最重要機能。型安全な API 定義から OpenAPI JSON スキーマとドキュメント UI を自動生成
-2. **管理画面 (SSR + Islands)** — HonoX のファイルベースルーティングとアイランドアーキテクチャによる軽量な管理 UI
-3. **エッジデプロイ** — Cloudflare Workers 上で動作し、低レイテンシでグローバルに配信
+1. **OpenAPI スキーマ生成・提供** — 最重要機能。hono-openapi による型安全な API 定義から OpenAPI JSON スキーマと Swagger UI を自動生成
+2. **管理画面 (SSR + Islands)** — HonoX のファイルベースルーティングとアイランドアーキテクチャによる DaisyUI ベースの管理 UI
+3. **HonoRPC 型安全クライアント** — `hc<AppType>()` によるフロントエンドからの型安全な API 呼び出し（fetch 直接使用禁止）
+4. **フォームバリデーション** — Conform（`parseWithZod`）でバックエンドと同じ Zod スキーマをクライアントサイドで再利用
+5. **エッジデプロイ** — Cloudflare Workers 上で動作し、低レイテンシでグローバルに配信
 
 ## Target Use Cases
 
@@ -17,7 +19,8 @@ HonoX + Hono + Cloudflare Workers で構築されたフルスタック Web ア�
 ## Value Proposition
 
 - **フロントエンドとバックエンドの明確な分離**: 管理画面は HonoX（SSR + Islands）、API は素の Hono + OpenAPI で、それぞれの強みを活かす設計
-- **型安全性の一貫性**: Zod + OpenAPI による API スキーマと TypeScript strict モードで、フルスタック全体の型安全を実現
+- **型安全性の一貫性**: Zod v4 スキーマをバックエンド（バリデーション + OpenAPI）とフロントエンド（Conform バリデーション + HonoRPC）で共有
+- **シングルリポジトリ**: フロント HonoX とバック Hono が同じ Hono ランタイム上で動き、1つの Workers にデプロイされるためモノレポ不要
 - **軽量・高速**: Hono の軽量フレームワーク特性と Cloudflare Workers のエッジ実行による高パフォーマンス
 
 ---
