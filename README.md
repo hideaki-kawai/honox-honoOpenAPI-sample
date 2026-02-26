@@ -58,8 +58,8 @@ app/
 │   ├── index.tsx          # ダッシュボード（/）
 │   └── user/              # User 管理ページ（/user）
 │       ├── index.tsx      # ルートページ
-│       ├── $health-check.tsx # アイランド: HonoRPC Health Check
-│       └── $user-form.tsx # アイランド: Conform バリデーション付き User 作成フォーム
+│       ├── $health-check.tsx # クライアントコンポーネント（アイランド）: HonoRPC Health Check
+│       └── $user-form.tsx # クライアントコンポーネント（アイランド）: Conform バリデーション付き User 作成フォーム
 └── apis/                  # バックエンド（素の Hono — HonoX ではない）
     ├── index.ts           # API ルート集約 + OpenAPI + Swagger UI + AppType エクスポート
     ├── routes/            # 1 ディレクトリ = 1 リソース、1 ファイル = 1 HTTP メソッド
