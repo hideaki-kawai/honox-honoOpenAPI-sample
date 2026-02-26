@@ -43,7 +43,7 @@ pnpm deploy     # ビルド＋Cloudflare Workers へデプロイ
 
 ```
 app/
-├── server.ts              # サーバーエントリ。createApp() + API マウント
+├── server.ts              # サーバー側全体のエントリーポイント。HonoX のアプリ（フロント）を生成し、API（バックエンド）を `/api` パスにまとめてマウントする役割
 ├── client.ts              # クライアントエントリ。createClient() でアイランドをハイドレーション
 ├── global.d.ts            # Hono Env 型拡張（Bindings, Variables）
 ├── style.css              # Tailwind CSS v4 + DaisyUI エントリ
