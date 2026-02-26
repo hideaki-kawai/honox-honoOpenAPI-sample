@@ -49,7 +49,7 @@ export default jsxRenderer(({ children }) => {
                   <a href="/">Dashboard</a>
                 </li>
                 <li>
-                  <a href="/api-test">API Test</a>
+                  <a href="/user">User</a>
                 </li>
                 <li>
                   <a href="/api/docs">Swagger UI</a>

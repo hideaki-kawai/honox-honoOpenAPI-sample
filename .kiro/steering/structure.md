@@ -13,7 +13,7 @@
 - `index.tsx` → `/`、`about.tsx` → `/about` のようにファイル名が URL パスに対応
 - `_` プレフィックス: 特殊ファイル（`_renderer.tsx` はレイアウト、`_404.tsx` / `_error.tsx` はエラーハンドラ）
 - `$` プレフィックス: アイランドコンポーネント（クライアント側でハイドレーション）
-- **ディレクトリルート**: ページとそのアイランドコンポーネントを同一ディレクトリに配置（例: `routes/api-test/index.tsx` + `$api-test.tsx` + `$user-form.tsx`）
+- **ディレクトリルート**: ページとそのアイランドコンポーネントを同一ディレクトリに配置（例: `routes/user/index.tsx` + `$health-check.tsx` + `$user-form.tsx`）
 
 ### API エンドポイント
 **Location**: `app/apis/`
@@ -56,12 +56,12 @@
 
 ## Naming Conventions
 
-- **ルートファイル**: kebab-case（例: `index.tsx`, `api-test/`）
-- **アイランドコンポーネント**: `$` + kebab-case（例: `$api-test.tsx`, `$user-form.tsx`）
+- **ルートファイル**: kebab-case（例: `index.tsx`, `user/`）
+- **アイランドコンポーネント**: `$` + kebab-case（例: `$health-check.tsx`, `$user-form.tsx`）
 - **特殊ファイル**: `_` + camelCase（例: `_renderer.tsx`）
 - **API ルートファイル**: HTTP メソッド名（例: `get.ts`, `post.ts`）
 - **共通コンポーネント**: kebab-case（例: `card.tsx`, `alert.tsx`）
-- **コンポーネント関数**: PascalCase（例: `ApiTest`, `UserForm`, `Card`, `Alert`）
+- **コンポーネント関数**: PascalCase（例: `HealthCheck`, `UserForm`, `Card`, `Alert`）
 - **ユーティリティファイル**: kebab-case（例: `api-client.ts`）
 - **一般関数・変数**: camelCase
 
@@ -82,7 +82,7 @@ import { createClient } from '../../libs/api-client'
 
 // Relative imports (schemas, data, island components)
 import { createUserSchema } from '../../apis/schemas/user'
-import ApiTest from './$api-test'
+import HealthCheck from './$health-check'
 ```
 
 **Path Aliases**: 未設定（相対パスを使用）

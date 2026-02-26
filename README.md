@@ -31,7 +31,7 @@ pnpm deploy     # ビルド＋Cloudflare Workers へデプロイ
 | URL | 内容 |
 |---|---|
 | http://localhost:5173/ | ダッシュボード |
-| http://localhost:5173/api-test | HonoRPC テスト + User 作成フォーム |
+| http://localhost:5173/user | User 管理（Health Check + User 作成フォーム） |
 | http://localhost:5173/api/docs | Swagger UI |
 | http://localhost:5173/api/docs/openapi.json | OpenAPI JSON |
 | http://localhost:5173/api/health | Health Check |
@@ -51,12 +51,14 @@ app/
 │   ├── card.tsx           # Card コンポーネント（DaisyUI card ラッパー）
 │   ├── stat.tsx           # Stat コンポーネント（DaisyUI stat ラッパー）
 │   └── alert.tsx          # Alert コンポーネント（DaisyUI alert ラッパー）
+├── libs/                  # 共通ユーティリティ
+│   └── api-client.ts      # HonoRPC クライアントファクトリ（createClient）
 ├── routes/                # フロントエンド（HonoX ファイルベースルーティング）
 │   ├── _renderer.tsx      # 共通レイアウト（DaisyUI Drawer サイドバー）
 │   ├── index.tsx          # ダッシュボード（/）
-│   └── api-test/          # API テストページ（/api-test）
+│   └── user/              # User 管理ページ（/user）
 │       ├── index.tsx      # ルートページ
-│       ├── $api-test.tsx  # アイランド: HonoRPC Health Check
+│       ├── $health-check.tsx # アイランド: HonoRPC Health Check
 │       └── $user-form.tsx # アイランド: Conform バリデーション付き User 作成フォーム
 └── apis/                  # バックエンド（素の Hono — HonoX ではない）
     ├── index.ts           # API ルート集約 + OpenAPI + Swagger UI + AppType エクスポート
@@ -120,12 +122,15 @@ import Alert from '../components/alert'
 - API 呼び出しは HonoRPC `hc<AppType>()` を使い、`fetch()` は直接使わない
 
 ```typescript
-import { hc } from 'hono/client'
-import type { AppType } from '../apis'
+import { createClient } from '../libs/api-client'
 
-const API_BASE = '/api'
-const client = hc<AppType>(API_BASE)
+// 認証なし
+const client = createClient()
 const res = await client.health.$get()
+
+// 認証あり
+const authClient = createClient({ Authorization: `Bearer ${token}` })
+const res = await authClient.v1.users.$get()
 ```
 
 ### フォームバリデーション（Conform）
@@ -181,23 +186,23 @@ Hono の `.get()` / `.post()` 等は戻り値にルート型情報を含む。�
 ### apis/index.ts のパターン
 
 ```typescript
-const app = new Hono<Env>()
+const api = new Hono<Env>()
 
 // ミドルウェア・ドキュメント系は statement で OK（型推論不要）
-app.use('/v1/*', bearerAuth({ token: TOKEN }))
-app.get('/docs/openapi.json', openAPIRouteHandler(app, { ... }))
-app.get('/docs', swaggerUI({ url: '/api/docs/openapi.json' }))  // → /api/docs でアクセス
+api.use('/v1/*', bearerAuth({ token: TOKEN }))
+api.get('/docs/openapi.json', openAPIRouteHandler(api, { ... }))
+api.get('/docs', swaggerUI({ url: '/api/docs/openapi.json' }))  // → /api/docs でアクセス
 
 // ルート登録はチェーンで routes に入れる（hc の型推論に必要）
-export const routes = app
+export const routes = api
   .route('/health', healthRoute)
   .route('/v1/users', usersRoute)
 
-export default app
+export default api
 export type AppType = typeof routes
 ```
 
-`openAPIRouteHandler(app, ...)` が `app` 自体を引数に取るため、全てを1チェーンにはできない。ミドルウェア・ドキュメント系は statement で登録し、API ルートだけチェーンして `routes` に入れ、`AppType` を導出する。
+`openAPIRouteHandler(api, ...)` が `api` 自体を引数に取るため、全てを1チェーンにはできない。ミドルウェア・ドキュメント系は statement で登録し、API ルートだけチェーンして `routes` に入れ、`AppType` を導出する。変数名は `api`（`server.ts` の `import api from './apis'` と一致させるため）。
 
 ### OpenAPI 定義
 
