@@ -44,7 +44,7 @@ pnpm deploy     # ビルド＋Cloudflare Workers へデプロイ
 ```
 app/
 ├── server.ts              # サーバー側全体のエントリーポイント。HonoX のアプリ（フロント）を生成し、API（バックエンド）を `/api` パスにまとめてマウントする役割
-├── client.ts              # クライアントエントリ。createClient() でアイランドをハイドレーション
+├── client.ts              # ブラウザ側のエントリーポイント（クライアント側 JS）。`createClient()` を使い、`$` で始まるアイランドコンポーネントをページ内でハイドレーション（クライアントでインタラクティブ化）する役割
 ├── global.d.ts            # Hono Env 型拡張（Bindings, Variables）
 ├── style.css              # Tailwind CSS v4 + DaisyUI エントリ
 ├── components/            # 共通 UI コンポーネント（SSR・アイランド両方で使用可能）
