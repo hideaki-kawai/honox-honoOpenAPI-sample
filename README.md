@@ -5,8 +5,12 @@
 ## 技術スタック
 
 - **フロントエンド**: HonoX（SSR + アイランドアーキテクチャ）
+  - バックエンドの Hono と同じランタイム・同じ JSX エンジン（hono/jsx）で統一でき、フロントとバックで技術スタックが分断しない
+  - API がメインだが管理画面など軽量なフロントエンドも必要なケースに最適 — Next.js ほどの重厚なフレームワークは不要で、SSR + 必要な箇所だけアイランドで JS を差し込む軽量設計
+  - 同一 Cloudflare Workers に同居デプロイでき、別途フロントエンド用のインフラが不要
+  - ファイルベースルーティングで少数ページならほぼ設定不要
 - **バックエンド**: Hono + hono-openapi（OpenAPI スキーマ生成）
-- **UI**: DaisyUI（Tailwind CSS v4 プラグイン）
+- **UI**: DaisyUI v5（Tailwind CSS v4 プラグイン。純粋な CSS クラスのみで構成されフロントエンド JS に依存しないため、HonoX の SSR + アイランドアーキテクチャと相性が良い。React 等の特定フレームワークに縛られず、hono/jsx でそのまま使える）
 - **バリデーション**: Zod v4（`z.email()` のように v4 構文を使う。`z.string().email()` は v3）
 - **フォームバリデーション**: Conform（`@conform-to/zod` の `parseWithZod` のみ使用。`@conform-to/react` は React 依存のため不可）
 - **デプロイ**: Cloudflare Workers
@@ -43,6 +47,10 @@ app/
 ├── client.ts              # クライアントエントリ。createClient() でアイランドをハイドレーション
 ├── global.d.ts            # Hono Env 型拡張（Bindings, Variables）
 ├── style.css              # Tailwind CSS v4 + DaisyUI エントリ
+├── components/            # 共通 UI コンポーネント（SSR・アイランド両方で使用可能）
+│   ├── card.tsx           # Card コンポーネント（DaisyUI card ラッパー）
+│   ├── stat.tsx           # Stat コンポーネント（DaisyUI stat ラッパー）
+│   └── alert.tsx          # Alert コンポーネント（DaisyUI alert ラッパー）
 ├── routes/                # フロントエンド（HonoX ファイルベースルーティング）
 │   ├── _renderer.tsx      # 共通レイアウト（DaisyUI Drawer サイドバー）
 │   ├── index.tsx          # ダッシュボード（/）
@@ -84,6 +92,27 @@ export default app
 
 DaisyUI Drawer を使ったサイドバーレイアウト。デスクトップでは常時表示、モバイルではハンバーガーメニュー。
 
+### 共通コンポーネント（`app/components/`）
+
+DaisyUI の HTML マークアップを再利用可能なコンポーネントとしてラップ。SSR ページ（`routes/`）とアイランドコンポーネント（`$` ファイル）の両方からインポート可能。DaisyUI は CSS のみでフロントエンド JS に依存しないため、どちらでも問題なく動作する。
+
+```typescript
+import Card from '../components/card'
+import Stat from '../components/stat'
+import Alert from '../components/alert'
+
+// Card: タイトル、本文、アクションボタンを含むカード
+<Card title="タイトル" actions={<button class="btn">Action</button>}>
+  <p>カードの内容</p>
+</Card>
+
+// Stat: stats コンテナ内の個別統計項目
+<Stat title="Users" value="1,024" desc="+12%" valueClass="text-primary" />
+
+// Alert: info / success / warning / error バリアント
+<Alert variant="error">エラーメッセージ</Alert>
+```
+
 ### アイランドコンポーネント
 
 - ファイル名 `$` プレフィックスでクライアント側ハイドレーション
@@ -94,7 +123,8 @@ DaisyUI Drawer を使ったサイドバーレイアウト。デスクトップ�
 import { hc } from 'hono/client'
 import type { AppType } from '../apis'
 
-const client = hc<AppType>('/api')
+const API_BASE = '/api'
+const client = hc<AppType>(API_BASE)
 const res = await client.health.$get()
 ```
 

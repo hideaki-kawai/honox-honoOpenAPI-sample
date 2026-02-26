@@ -8,18 +8,18 @@ import healthGetRoute from './routes/health/get'
 import usersGetRoute from './routes/users/get'
 import usersPostRoute from './routes/users/post'
 
-const app = new Hono<Env>()
+const api = new Hono<Env>()
 
 // Bearer token (PoC)
 const BEARER_TOKEN = 'honox-poc-token-2026'
 
 // Bearer auth middleware for protected routes
-app.use('/v1/*', bearerAuth({ token: BEARER_TOKEN }))
+api.use('/v1/*', bearerAuth({ token: BEARER_TOKEN }))
 
 // OpenAPI JSON
-app.get(
+api.get(
   '/docs/openapi.json',
-  openAPIRouteHandler(app, {
+  openAPIRouteHandler(api, {
     documentation: {
       openapi: '3.0.0',
       info: {
@@ -45,15 +45,15 @@ app.get(
 )
 
 // Swagger UI
-app.get('/docs', swaggerUI({ url: '/api/docs/openapi.json' }))
+api.get('/docs', swaggerUI({ url: '/api/docs/openapi.json' }))
 
 // Route registration
-export const routes = app
+export const routes = api
   .route('/health', healthGetRoute)
   .route('/v1/users', usersGetRoute)
   .route('/v1/users', usersPostRoute)
 
-export default app
+export default api
 
 /** HonoRPC type definition */
 export type AppType = typeof routes

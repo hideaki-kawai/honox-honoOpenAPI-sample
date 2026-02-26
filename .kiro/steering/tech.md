@@ -48,10 +48,10 @@ app.get('/', handler)
 
 ### AppType エクスポートパターン
 
-`apis/index.ts` では `openAPIRouteHandler(app, ...)` が `app` を引数に取るため全チェーン不可。ミドルウェア・ドキュメント系は statement で登録し、API ルートだけチェーンして `routes` に入れ `AppType` を導出する。
+`apis/index.ts` では `openAPIRouteHandler(api, ...)` が `api` を引数に取るため全チェーン不可。ミドルウェア・ドキュメント系は statement で登録し、API ルートだけチェーンして `routes` に入れ `AppType` を導出する。`apis/index.ts` の Hono インスタンス変数名は `api`（`server.ts` の `import api from './apis'` と一致させるため）。
 
 ```typescript
-export const routes = app
+export const routes = api
   .route('/health', healthGetRoute)
   .route('/v1/users', usersGetRoute)
   .route('/v1/users', usersPostRoute)

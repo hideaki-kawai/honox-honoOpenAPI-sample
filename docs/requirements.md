@@ -64,7 +64,8 @@ DaisyUI Drawer を使ったサイドバーレイアウト。デスクトップ�
 import { hc } from 'hono/client'
 import type { AppType } from '../apis'
 
-const client = hc<AppType>('/api')
+const API_BASE = '/api'
+const client = hc<AppType>(API_BASE)
 const res = await client.health.$get()
 ```
 

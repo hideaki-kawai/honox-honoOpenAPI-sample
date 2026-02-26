@@ -25,6 +25,23 @@
 - `apis/index.ts` でルート集約 + OpenAPI JSON + Swagger UI + `AppType` エクスポート
 - Zod スキーマは `apis/schemas/` に配置し、フロントエンドからも直接インポート
 
+### 共通コンポーネント
+**Location**: `app/components/`
+**Purpose**: DaisyUI ベースの再利用可能な UI コンポーネント（SSR・アイランド両方で使用可能）
+**Conventions**:
+- ファイル名は kebab-case（例: `card.tsx`, `stat.tsx`, `alert.tsx`）
+- `export default function` で公開
+- Props は型定義し、DaisyUI クラスをラップ
+- DaisyUI は CSS のみでフロントエンド JS に依存しないため、SSR ページ・`$` アイランドコンポーネントの両方からインポート可能
+
+### ユーティリティ
+**Location**: `app/libs/`
+**Purpose**: フロントエンド・バックエンド共通のユーティリティモジュール
+**Conventions**:
+- ファイル名は kebab-case（例: `api-client.ts`）
+- HonoRPC クライアントファクトリ（`createClient`）など、複数のアイランドコンポーネントで共有するロジックを配置
+- アイランドコンポーネントから直接 `hc` を呼ばず、`libs/api-client.ts` 経由で統一
+
 ### エントリポイント
 **Location**: `app/server.ts`（サーバー）、`app/client.ts`（クライアント）
 **Purpose**: アプリケーション初期化。サーバー側で `createApp()` + `app.route('/api', api)` で API マウント、クライアント側で `createClient()` によるアイランドハイドレーション
@@ -43,7 +60,9 @@
 - **アイランドコンポーネント**: `$` + kebab-case（例: `$api-test.tsx`, `$user-form.tsx`）
 - **特殊ファイル**: `_` + camelCase（例: `_renderer.tsx`）
 - **API ルートファイル**: HTTP メソッド名（例: `get.ts`, `post.ts`）
-- **コンポーネント関数**: PascalCase（例: `ApiTest`, `UserForm`）
+- **共通コンポーネント**: kebab-case（例: `card.tsx`, `alert.tsx`）
+- **コンポーネント関数**: PascalCase（例: `ApiTest`, `UserForm`, `Card`, `Alert`）
+- **ユーティリティファイル**: kebab-case（例: `api-client.ts`）
 - **一般関数・変数**: camelCase
 
 ## Import Organization
@@ -54,10 +73,14 @@ import { createRoute } from 'honox/factory'
 import { useState } from 'hono/jsx'
 import { parseWithZod } from '@conform-to/zod/v4'
 
-// Type imports
-import type { AppType } from '../../apis'
+// Shared components
+import Card from '../../components/card'
+import Alert from '../../components/alert'
 
-// Relative imports (schemas, data, components)
+// Shared utilities
+import { createClient } from '../../libs/api-client'
+
+// Relative imports (schemas, data, island components)
 import { createUserSchema } from '../../apis/schemas/user'
 import ApiTest from './$api-test'
 ```
@@ -72,6 +95,7 @@ import ApiTest from './$api-test'
 - クライアント側の状態管理は `hono/jsx` の `useState` を使用（React hooks ではない）
 - API ルートファイルは `const route = new Hono<Env>().method(...)` でチェーン定義
 - Zod スキーマはバックエンド（`apis/schemas/`）に定義し、フロントエンドから直接参照
+- HonoRPC クライアントは `libs/api-client.ts` の `createClient()` を使用し、各コンポーネントで `hc` を直接呼ばない
 
 ---
 _Document patterns, not file trees. New files following patterns shouldn't require updates_
