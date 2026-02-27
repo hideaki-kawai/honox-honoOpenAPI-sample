@@ -21,7 +21,18 @@
       "Bash(sleep 3:*)",
       "mcp__playwright__browser_fill_form",
       "Bash(pnpm remove:*)",
-      "Bash(pnpm build:*)"
+      "Bash(pnpm build:*)",
+      "WebFetch(domain:github.com)",
+      "WebSearch",
+      "WebFetch(domain:www.npmjs.com)",
+      "WebFetch(domain:hono.dev)",
+      "Bash(head:*)",
+      "Bash(gh api repos/honojs/middleware/contents/packages/standard-validator/src/index.ts --jq '.content' | base64 -d 2>/dev/null)",
+      "Bash(gh issue:*)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:dev.to)",
+      "Skill(kiro:steering)",
+      "Bash(curl:*)"
     ]
   }
 }

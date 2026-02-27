@@ -35,7 +35,8 @@ pnpm deploy     # ビルド＋Cloudflare Workers へデプロイ
 | http://localhost:5173/api/docs | Swagger UI |
 | http://localhost:5173/api/docs/openapi.json | OpenAPI JSON |
 | http://localhost:5173/api/health | Health Check |
-| http://localhost:5173/api/v1/users | Users API（Bearer 認証必須） |
+| http://localhost:5173/api/v1/tasks | Tasks API（Bearer 認証必須） |
+| http://localhost:5173/rpc/admin/users | 内部 Users API（認証不要、フロントエンド専用） |
 
 ## アーキテクチャ
 
@@ -52,30 +53,41 @@ app/
 │   ├── stat.tsx           # Stat コンポーネント（DaisyUI stat ラッパー）
 │   └── alert.tsx          # Alert コンポーネント（DaisyUI alert ラッパー）
 ├── libs/                  # 共通ユーティリティ
-│   └── api-client.ts      # HonoRPC クライアントファクトリ（createClient）
+│   └── api-client.ts      # HonoRPC クライアント（外部 API: createClient / 内部 API: adminClient）
 ├── routes/                # フロントエンド（HonoX ファイルベースルーティング）
 │   ├── _renderer.tsx      # 共通レイアウト（DaisyUI Drawer サイドバー）
 │   ├── index.tsx          # ダッシュボード（/）
+│   ├── rpc/
+│   │   └── admin/
+│   │       └── index.ts   # 内部 API（Hono AppFile → /rpc/admin/*）認証不要、HonoRPC で型安全に呼び出し
 │   └── user/              # User 管理ページ（/user）
 │       ├── index.tsx      # ルートページ
 │       ├── $health-check.tsx # クライアントコンポーネント（アイランド）: HonoRPC Health Check
 │       └── $user-form.tsx # クライアントコンポーネント（アイランド）: Conform バリデーション付き User 作成フォーム
-└── apis/                  # バックエンド（素の Hono — HonoX ではない）
+└── apis/                  # 外部 API（素の Hono + OpenAPI + Bearer 認証）
     ├── index.ts           # API ルート集約 + OpenAPI + Swagger UI + AppType エクスポート
     ├── routes/            # 1 ディレクトリ = 1 リソース、1 ファイル = 1 HTTP メソッド
     │   ├── health/
     │   │   └── get.ts     # GET /api/health
-    │   └── users/
-    │       ├── get.ts     # GET /api/v1/users
-    │       ├── post.ts    # POST /api/v1/users
+    │   └── tasks/
+    │       ├── get.ts     # GET /api/v1/tasks
+    │       ├── post.ts    # POST /api/v1/tasks
     │       └── data.ts    # インメモリデータ（PoC 用）
     └── schemas/
-        └── user.ts        # Zod v4 スキーマ（フロント・バックエンド共有）
+        ├── user.ts        # Zod v4 スキーマ（内部 API + フロントエンドで共有）
+        └── task.ts        # Zod v4 スキーマ（外部 API 用）
 ```
 
-### なぜフロントとバックを分離するか
+### 内部 API と外部 API の分離
 
-HonoX は OpenAPI スキーマ生成をサポートしていない。外部に API を提供するため OpenAPI 準拠が必須なので、API は `app/apis/` に素の Hono で実装する。
+| パス | 用途 | 定義場所 | 認証 |
+|---|---|---|---|
+| `/` | ページ（SSR） | `routes/` | なし |
+| `/rpc/admin/*` | 内部 API（フロントエンド専用、HonoRPC） | `routes/rpc/admin/index.ts` | なし |
+| `/api/*` | 外部 API（OpenAPI + Bearer 認証） | `apis/` | Bearer |
+
+- **外部 API**（`app/apis/`）: OpenAPI スキーマ生成が必要なため、素の Hono + `hono-openapi` で実装。HonoX は OpenAPI をサポートしていない
+- **内部 API**（`app/routes/rpc/admin/index.ts`）: フロントエンドからのみ使う API。HonoX の AppFile パターン（`export default app`）で Hono インスタンスをエクスポートし、HonoRPC で型安全に呼び出す。`@hono/zod-validator` の `zValidator` でバリデーション（`describeRoute` は HonoRPC の型推論を壊すため使わない）
 
 ### server.ts での統合
 
@@ -122,15 +134,18 @@ import Alert from '../components/alert'
 - API 呼び出しは HonoRPC `hc<AppType>()` を使い、`fetch()` は直接使わない
 
 ```typescript
-import { createClient } from '../libs/api-client'
+import { createClient, adminClient } from '../libs/api-client'
 
-// 認証なし
+// 外部 API（認証なし — health 等）
 const client = createClient()
 const res = await client.health.$get()
 
-// 認証あり
+// 外部 API（Bearer 認証あり）
 const authClient = createClient({ Authorization: `Bearer ${token}` })
-const res = await authClient.v1.users.$get()
+const res = await authClient.v1.tasks.$get()
+
+// 内部 API（認証不要、フロントエンド専用）
+const res = await adminClient.users.$post({ json: { name, email } })
 ```
 
 ### フォームバリデーション（Conform）
@@ -155,8 +170,8 @@ const handleSubmit = async (e: Event) => {
     return
   }
 
-  // バリデーション通過 → API 呼び出し
-  await client.v1.users.$post({ json: result.value })
+  // バリデーション通過 → 内部 API 呼び出し
+  await adminClient.users.$post({ json: result.value })
 }
 ```
 
@@ -196,7 +211,7 @@ api.get('/docs', swaggerUI({ url: '/api/docs/openapi.json' }))  // → /api/docs
 // ルート登録はチェーンで routes に入れる（hc の型推論に必要）
 export const routes = api
   .route('/health', healthRoute)
-  .route('/v1/users', usersRoute)
+  .route('/v1/tasks', tasksRoute)
 
 export default api
 export type AppType = typeof routes

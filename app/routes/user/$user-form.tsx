@@ -3,10 +3,7 @@ import { parseWithZod } from '@conform-to/zod/v4'
 import { createUserSchema } from '../../apis/schemas/user'
 import Card from '../../components/card'
 import Alert from '../../components/alert'
-import { createClient } from '../../libs/api-client'
-
-const BEARER_TOKEN = 'honox-poc-token-2026'
-const client = createClient({ Authorization: `Bearer ${BEARER_TOKEN}` })
+import { adminClient } from '../../libs/api-client'
 
 type FieldErrors = Record<string, string[] | null>
 
@@ -35,7 +32,7 @@ export default function UserForm() {
 
     setLoading(true)
     try {
-      const res = await client.v1.users.$post({ json: result.value })
+      const res = await adminClient.users.$post({ json: result.value })
       const data = await res.json()
       setSuccess(`ユーザー "${data.name}" を作成しました`)
     } catch (err) {

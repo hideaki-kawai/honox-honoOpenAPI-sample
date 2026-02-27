@@ -5,8 +5,8 @@ import { openAPIRouteHandler } from 'hono-openapi'
 import { bearerAuth } from 'hono/bearer-auth'
 
 import healthGetRoute from './routes/health/get'
-import usersGetRoute from './routes/users/get'
-import usersPostRoute from './routes/users/post'
+import tasksGetRoute from './routes/tasks/get'
+import tasksPostRoute from './routes/tasks/post'
 
 const api = new Hono<Env>()
 
@@ -27,9 +27,10 @@ api.get(
         version: '1.0.0',
         description: 'OpenAPI compliant API with Bearer authentication',
       },
+      servers: [{ url: '/api' }],
       tags: [
         { name: 'health', description: 'Health check' },
-        { name: 'users', description: 'User management' },
+        { name: 'tasks', description: 'Task management' },
       ],
       components: {
         securitySchemes: {
@@ -50,8 +51,8 @@ api.get('/docs', swaggerUI({ url: '/api/docs/openapi.json' }))
 // Route registration
 export const routes = api
   .route('/health', healthGetRoute)
-  .route('/v1/users', usersGetRoute)
-  .route('/v1/users', usersPostRoute)
+  .route('/v1/tasks', tasksGetRoute)
+  .route('/v1/tasks', tasksPostRoute)
 
 export default api
 

@@ -12,6 +12,7 @@
     "@conform-to/zod": "^1.17.1",
     "@hono/standard-validator": "^0.2.2",
     "@hono/swagger-ui": "^0.5.3",
+    "@hono/zod-validator": "^0.7.6",
     "hono": "^4.11.9",
     "hono-openapi": "^1.2.0",
     "honox": "0.1.54",

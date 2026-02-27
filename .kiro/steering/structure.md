@@ -2,7 +2,7 @@
 
 ## Organization Philosophy
 
-**フロントエンド・バックエンド分離型**。`app/routes/`（HonoX）と `app/apis/`（Hono）を明確に分け、それぞれのフレームワークの強みを活かす。共通のエントリポイント `app/server.ts` で統合される。
+**フロントエンド・バックエンド分離型 + 内部/外部 API 分離**。`app/routes/`（HonoX）と `app/apis/`（Hono）を明確に分け、それぞれのフレームワークの強みを活かす。フロントエンド専用の内部 API は `app/routes/rpc/admin/index.ts` に HonoX AppFile パターンで配置し、HonoRPC で型安全に呼び出す。外部公開する API は `app/apis/` に OpenAPI + Bearer 認証で定義。共通のエントリポイント `app/server.ts` で統合される。
 
 ## Directory Patterns
 
@@ -14,13 +14,23 @@
 - `_` プレフィックス: 特殊ファイル（`_renderer.tsx` はレイアウト、`_404.tsx` / `_error.tsx` はエラーハンドラ）
 - `$` プレフィックス: アイランドコンポーネント（クライアント側でハイドレーション）
 - **ディレクトリルート**: ページとそのアイランドコンポーネントを同一ディレクトリに配置（例: `routes/user/index.tsx` + `$health-check.tsx` + `$user-form.tsx`）
+- **AppFile パターン**: `export default app`（Hono インスタンス）で内部 API を定義可能（例: `routes/rpc/admin/index.ts` → `/rpc/admin/*`）。HonoRPC の型推論が効く
 
-### API エンドポイント
+### 内部 API
+**Location**: `app/routes/rpc/admin/index.ts`
+**Purpose**: フロントエンド専用の内部 API。HonoX の AppFile パターンで Hono インスタンスをエクスポート
+**Conventions**:
+- 認証不要（フロントエンドからのみ呼び出す）
+- `@hono/zod-validator` の `zValidator` でバリデーション（`describeRoute` は HonoRPC 型推論を壊すため不可）
+- 全リソースを1ファイルにチェーン定義し、`AdminApiType` をエクスポート
+- クライアントは `libs/api-client.ts` の `adminClient` 経由でアクセス
+
+### 外部 API エンドポイント
 **Location**: `app/apis/`
-**Purpose**: Hono + hono-openapi による OpenAPI 準拠 API 定義
+**Purpose**: Hono + hono-openapi による OpenAPI 準拠の外部公開 API 定義
 **Conventions**:
 - HonoX ではなく素の Hono を使用（OpenAPI スキーマ生成のため）
-- **1 ディレクトリ = 1 リソース、1 ファイル = 1 HTTP メソッド**（例: `routes/users/get.ts`, `post.ts`）
+- **1 ディレクトリ = 1 リソース、1 ファイル = 1 HTTP メソッド**（例: `routes/tasks/get.ts`, `post.ts`）
 - 各ルートファイルは `new Hono<Env>().get(...)` のメソッドチェーンで定義し `export default route`
 - `apis/index.ts` でルート集約 + OpenAPI JSON + Swagger UI + `AppType` エクスポート
 - Zod スキーマは `apis/schemas/` に配置し、フロントエンドからも直接インポート
@@ -39,7 +49,7 @@
 **Purpose**: フロントエンド・バックエンド共通のユーティリティモジュール
 **Conventions**:
 - ファイル名は kebab-case（例: `api-client.ts`）
-- HonoRPC クライアントファクトリ（`createClient`）など、複数のアイランドコンポーネントで共有するロジックを配置
+- HonoRPC クライアントファクトリ（外部 API: `createClient`、内部 API: `adminClient`）など、複数のアイランドコンポーネントで共有するロジックを配置
 - アイランドコンポーネントから直接 `hc` を呼ばず、`libs/api-client.ts` 経由で統一
 
 ### エントリポイント
@@ -95,7 +105,7 @@ import HealthCheck from './$health-check'
 - クライアント側の状態管理は `hono/jsx` の `useState` を使用（React hooks ではない）
 - API ルートファイルは `const route = new Hono<Env>().method(...)` でチェーン定義
 - Zod スキーマはバックエンド（`apis/schemas/`）に定義し、フロントエンドから直接参照
-- HonoRPC クライアントは `libs/api-client.ts` の `createClient()` を使用し、各コンポーネントで `hc` を直接呼ばない
+- HonoRPC クライアントは `libs/api-client.ts` の `createClient()`（外部 API）/ `adminClient`（内部 API）を使用し、各コンポーネントで `hc` を直接呼ばない
 
 ---
 _Document patterns, not file trees. New files following patterns shouldn't require updates_

@@ -18,7 +18,7 @@ HonoX + Hono + Cloudflare Workers で構築されたフルスタック Web ア�
 
 ## Value Proposition
 
-- **フロントエンドとバックエンドの明確な分離**: 管理画面は HonoX（SSR + Islands）、API は素の Hono + OpenAPI で、それぞれの強みを活かす設計
+- **フロントエンドとバックエンドの明確な分離**: 管理画面は HonoX（SSR + Islands）、外部 API は素の Hono + OpenAPI、内部 API は HonoX AppFile + HonoRPC で、それぞれの強みを活かす設計
 - **型安全性の一貫性**: Zod v4 スキーマをバックエンド（バリデーション + OpenAPI）とフロントエンド（Conform バリデーション + HonoRPC）で共有
 - **シングルリポジトリ**: フロント HonoX とバック Hono が同じ Hono ランタイム上で動き、1つの Workers にデプロイされるためモノレポ不要
 - **軽量・高速**: Hono の軽量フレームワーク特性と Cloudflare Workers のエッジ実行による高パフォーマンス
